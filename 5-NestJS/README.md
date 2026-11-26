@@ -796,3 +796,217 @@ GET /threads?since=2099-01-01 returns an empty array, and GET /threads?since=yes
 
 Hint
 transform(value) receives undefined when the URL has no since; return it unchanged. In the service, MoreThanOrEqual(since) from typeorm builds the condition. Like every where value, add it only when it is set. The NestJS docs on custom pipes show the structure of a pipe.
+
+
+# NestJS Testing - Challenges
+Translate this file ↗
+This file starts with a code along. After it come the challenges, written as tickets: a short context, then a box with acceptance criteria, which describe what the result must do, and technical requirements, which name what you have to use. If you get stuck, open the step-by-step help below a ticket.
+
+From this session on, every ticket names the tests it needs under Technical requirements.
+
+Code Along: Tests for the Shop
+You add the first tests to the shop and break things on purpose, so that you recognize a failing test when it is your own.
+
+Part 1: The First Test and the Type Check
+Download the shop and install its packages:
+
+npx ghcd@latest wd-bootcamp/asd-challenges/tree/main/challenges/nestjs-testing/shop
+cd shop
+npm install
+
+Run npm test. Vitest answers No test files found, exiting with code 1: the shop has no tests yet. Create src/products/dto/create-product.dto.spec.ts with the three tests for CreateProductDto: a valid product, a negative price, and a price of 34.99. Run npm test again.
+
+Now break it. Before you change anything, predict which test fails when you delete @IsInt() from priceInCents in the DTO. Delete it, run the tests, and put the decorator back.
+
+Answer
+Only “rejects a price in euros instead of cents” fails, with expected [] to deeply equal [ 'priceInCents' ]. @Min(0) still rejects the negative price.
+
+Next, a type error. Change the return type of invalidFields() to Promise<number[]> and run npm test. Predict the result before you look.
+
+Answer
+All three tests pass. Vitest removes the types and never checks them. Add "check": "tsc --noEmit" to the scripts in package.json and run npm run check: it reports Type 'string[]' is not assignable to type 'number[]'. Change the return type back.
+
+Part 2: A Mock That Remembers
+Create src/products/products.service.spec.ts with the sandbox for ProductsService, including vi.resetAllMocks(), and the two tests “returns the product with the given ID” and “throws a NotFoundException for an unknown ID”. Run them.
+
+In the second test, delete the line products.findOneBy.mockResolvedValue(null);. Predict: does the test still pass? Then also delete vi.resetAllMocks(); and predict again.
+
+Answer
+With the reset, the test still passes: after vi.resetAllMocks(), findOneBy returns undefined, and the service throws as it does for null. Without the reset, findOneBy still returns the product of the first test, and the second test fails with promise resolved "{ id: 'lamp-id', …(2) }" instead of rejecting. Put both lines back.
+
+Part 3: A Database of Their Own
+Create test/products.e2e-spec.ts with the setup from AppModule, the helper createUser(), and the test “creates a product and reads it back”. Run npm run test:e2e twice in a row. Predict the result of the second run.
+
+Answer
+The first run passes, the second fails with expected 201 "Created", got 409 "Conflict". AppModule still opens data/shop.sqlite, so the user from the first run is still there, and its email is taken.
+
+Give the tests their own database:
+
+Install @nestjs/config and change AppModule so that TypeORM reads the path from DATABASE_PATH with forRootAsync() and getOrThrow().
+Create .env with DATABASE_PATH=data/shop.sqlite, an .env.example with the same line, and add .env to .gitignore.
+Add env: { DATABASE_PATH: ":memory:" } to the test section of vitest.config.e2e.ts.
+Delete data/shop.sqlite and run npm run test:e2e twice. Both runs pass, and the file does not come back.
+Pin Down the Thread Rules
+Cyber Chat answers more than ten routes, and so far every change is checked by hand, if at all. The rules of the threads service get automated tests first, so that the next refactoring cannot break them unnoticed.
+
+Challenge
+0/7
+Pin Down the Thread Rules
+Acceptance criteria
+
+
+npm test runs unit tests for the threads service, and all of them pass
+
+If findById() stops throwing for an unknown ID, at least one test fails
+
+If a comment for an unknown thread reaches the comments service, at least one test fails
+
+npm run check passes, and a type error in a test file makes it fail
+Technical requirements
+
+
+The tests create ThreadsService with Test.createTestingModule() and replace its repository and CommentsService with mocks
+
+The mocks are reset before every test, and satisfies checks each mock object against the type it replaces
+
+package.json has the script check with tsc --noEmit
+Done when
+Run npm test, then let findById() return null for an unknown ID instead of throwing: at least one test turns red. Undo the change.
+
+Step by step
+Add "check": "tsc --noEmit" to the scripts in package.json and run npm run check.
+Create src/threads/threads.service.spec.ts. Look up which repository methods ThreadsService calls, for example findOne, findOneBy, or existsBy, and create a mock object with a vi.fn() for each of them. Add satisfies Partial<Repository<Thread>>, with Repository imported with import type from "typeorm".
+Create a second mock object for the comments service with a vi.fn() for its method create, followed by satisfies Partial<CommentsService>.
+In beforeEach, call vi.resetAllMocks(), create the testing module with ThreadsService, { provide: getRepositoryToken(Thread), useValue: ... }, and { provide: CommentsService, useValue: ... }, and get the service with moduleRef.get(ThreadsService).
+Test findById() with a repository mock that returns null: await expect(service.findById("unknown")).rejects.toThrow(NotFoundException).
+Test addComment() for a thread that does not exist: program the repository mock so the thread is missing, expect a NotFoundException, and check expect(commentsService.create).not.toHaveBeenCalled().
+Break each rule on purpose and watch a test fail. Then write a test file with a type error and run npm run check.
+Hint
+If a test fails with this.threads.findOne is not a function, the service calls a method that your mock does not have. Add it to the mock object. satisfies reports a misspelled name, but not a missing one, because Partial makes every method optional.
+
+Check What the Database Does
+The unit tests trust the database: that it deletes the comments of a deleted thread, that a deleted comment stays in its thread, and that the list only filters by author when someone asks for it. Nobody has checked that against SQLite yet.
+
+Challenge
+0/7
+Check What the Database Does
+Acceptance criteria
+
+
+npm test runs integration tests for the threads module, and all of them pass
+
+A test deletes a thread with a comment and shows that the comment is gone. Without onDelete: "CASCADE", it fails.
+
+A test deletes a single comment and shows that the thread still lists it, with the body "deleted"
+
+A test lists threads with and without an author. If the service passes an author of undefined to TypeORM, it fails.
+Technical requirements
+
+
+The tests import ThreadsModule with TypeOrmModule.forRoot() and SQLite in memory, and they use no mocks
+
+Every test starts with an empty database, and the module is closed after each test
+
+The file name ends in .integration.spec.ts
+Done when
+Remove onDelete: "CASCADE" from the comment entity and run npm test: the cascade test fails with FOREIGN KEY constraint failed. Undo the change.
+
+Step by step
+Create src/threads/threads.service.integration.spec.ts.
+In beforeEach, create a testing module that imports TypeOrmModule.forRoot({ type: "better-sqlite3", database: ":memory:", autoLoadEntities: true, synchronize: true }) and ThreadsModule. Keep the module in a variable and close it in afterEach with await moduleRef.close().
+Get ThreadsService and CommentsService with moduleRef.get(). ThreadsModule imports CommentsModule, so both are there.
+Cascade: create a thread, add a comment, delete the thread, and expect findById() of the comments service to reject with a NotFoundException.
+Soft delete: create a thread with a comment, mark the comment as deleted, load the thread, and check its comments with toEqual([expect.objectContaining({ id: ..., body: "deleted" })]).
+Filter: create threads of two authors, then check the length of the list with an author and without one.
+Hint
+Comments created in the same second have the same createdAt, because SQLite stores whole seconds. Don’t test the order of such comments: it is not defined.
+
+Test the API Like a Client
+Client developers build on the status codes and the shape of the JSON, and the internal moderation note must never show up in a response again. These promises get tests that talk HTTP. The tests must not touch the threads you create while you develop.
+
+Challenge
+0/7
+Test the API Like a Client
+Acceptance criteria
+
+
+npm run test:e2e passes, and data/cyber-chat.sqlite stays as it was
+
+A test follows a thread through its life: create it, comment on it, read it with the comment, delete it, and get 404 for the comment
+
+A test stores a moderation note on a thread and shows that neither GET /threads/:id nor GET /threads contains moderationNote
+
+A test shows that GET /threads/abc answers 400 and a UUID that does not exist answers 404
+
+Each test also passes when it runs alone, for example with it.only
+Technical requirements
+
+
+The tests start AppModule unchanged, and vitest.config.e2e.ts sets DATABASE_PATH to :memory:
+
+Each test starts its own application, and the requests go through Supertest
+Done when
+Run npm run test:e2e twice in a row: both runs pass, and GET /threads on your development server still shows your own threads.
+
+Step by step
+Add env: { DATABASE_PATH: ":memory:" } to the test section of vitest.config.e2e.ts.
+Create test/threads.e2e-spec.ts. In beforeEach, create a testing module with imports: [AppModule], create the application with createNestApplication(), and call await app.init(). Close it in afterEach.
+Import Supertest with import request from "supertest" and type the application as INestApplication<App>, with App from "supertest/types.js".
+Life of a thread: POST /threads (expect 201), POST /threads/:id/comments (201), GET /threads/:id (200, with the comment in comments), DELETE /threads/:id (204), GET /comments/:id (404).
+Moderation note: create a thread through the API, then write the note directly into the database with app.get<Repository<Thread>>(getRepositoryToken(Thread)) and update(id, { moderationNote: "Watch this one" }). Check both responses with not.toHaveProperty("moderationNote").
+Status codes: GET /threads/abc, and GET /threads/<id> with an ID from crypto.randomUUID().
+Hint
+If the second run fails or your development threads change, the tests still use data/cyber-chat.sqlite. Check that the env entry sits inside test in vitest.config.e2e.ts, and that AppModule reads DATABASE_PATH with ConfigService.
+
+Titles That Say Nothing
+Two reports from client developers: a thread whose title is only spaces shows up as an empty line in their list, and changing a title to null answers with a server error. Both are bugs, and this time the tests come first.
+
+Challenge
+0/5
+Titles That Say Nothing
+Acceptance criteria
+
+
+POST /threads answers 400 when title, author, or body consists only of spaces. Spaces around real text are removed: "  Hi  " is stored as "Hi".
+
+PATCH /threads/:id answers 400 for { "title": null }, { "body": null }, and a title of only spaces. {} still answers 200.
+
+POST /threads/:id/comments answers 400 when author or body consists only of spaces
+Technical requirements
+
+
+Each criterion has an e2e test that you write before the fix: it fails without the fix and passes with it
+
+The rules live in the DTOs, and UpdateThreadDto stays derived from CreateThreadDto
+Done when
+Stash your DTO changes with git stash: the new tests fail. Bring them back with git stash pop: all tests pass.
+
+Step by step
+Write the e2e tests for all three criteria and run them. Note what they get today: 201 for the spaces, 500 for null.
+Pass { skipNullProperties: false } as the second argument of PartialType() in UpdateThreadDto. Run the tests: the null cases pass.
+Remove the spaces at the start and end of every string field in CreateThreadDto and CreateCommentDto before the validation runs. @IsNotEmpty() then rejects what is left of a title of spaces.
+Run all tests, the unit and integration tests included.
+Hint
+@IsNotEmpty() only rejects "", null, and undefined, so "   " passes. @Transform() from class-transformer changes a value while ValidationPipe turns the body into the DTO, before the validation runs. PickType and PartialType copy it to UpdateThreadDto.
+
+Bonus: Find the Untested Lines
+Which parts of the threads and comments services does no test reach? The coverage report shows it line by line.
+
+Challenge
+0/3
+Find the Untested Lines
+Acceptance criteria
+
+
+npm run test:cov shows 100 % of the lines for the threads service and the comments service
+
+Every new test checks a result, an exception, or a call, not only that a line runs
+Technical requirements
+
+
+Each new test is a unit or an integration test, whichever level fits the line
+Done when
+Open coverage/index.html in the browser and show both services at 100 % lines.
+
+Hint
+npm run test:cov runs the *.spec.ts files, not the e2e tests. The column “Uncovered Line #s” names the lines no test reaches. A line that depends on the database, like the statistics of the authors, is easier to test against SQLite than with mocks.
