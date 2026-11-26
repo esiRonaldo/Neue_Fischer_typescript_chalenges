@@ -42,7 +42,7 @@ export class ProductsService {
 
   async updateProduct(id: string, dto: UpdateProductDto): Promise<Product> {
     const product = await this.getProductById(id);
-    this.products.merge(product, dto);
+    this.products.merge(product, dto);//TODO: I didnt do this
     return this.products.save(product);
   }
 
