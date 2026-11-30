@@ -22,7 +22,7 @@ import { UsersModule } from "./users/users.module.js";
     UsersModule,
     ProductsModule,
   ],
-  providers: [
+  providers: [//TODO: e2e test, how should e2e cover our code
     {
       provide: APP_PIPE,
       useValue: new ValidationPipe({

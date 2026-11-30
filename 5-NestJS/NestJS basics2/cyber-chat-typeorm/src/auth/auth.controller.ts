@@ -1,8 +1,9 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { UserResponseDto } from '../users/dto/user-response.dto.js';
 import { plainToInstance } from 'class-transformer';
+import { LoginDto } from './dto/login.dto.js';
 
 @Controller('auth')
 export class AuthController {
@@ -14,6 +15,13 @@ export class AuthController {
         return plainToInstance(UserResponseDto, user, {
             excludeExtraneousValues: true
         })
+    }
+
+    @Post('login')
+    @HttpCode(HttpStatus.OK)
+    async login(@Body() dto: LoginDto): Promise<{ accessToken: string }> {
+        const accessToken = await this.authService.login(dto)
+        return { accessToken }
     }
 
 }
