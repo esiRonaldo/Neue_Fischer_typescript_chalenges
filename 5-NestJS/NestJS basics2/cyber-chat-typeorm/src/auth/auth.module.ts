@@ -4,6 +4,8 @@ import { JwtModule } from '@nestjs/jwt';
 import { UsersModule } from '../users/users.module.js';
 import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
+import { APP_GUARD } from '@nestjs/core';
+import { AuthGuard } from './auth.guard.js';
 
 @Module({//TODO: use factory when we want to read from env?
   imports: [
@@ -17,7 +19,7 @@ import { AuthController } from './auth.controller.js';
       }),
     }),
   ],
-  providers: [AuthService],
+  providers: [AuthService,  { provide: APP_GUARD, useClass: AuthGuard }],
   controllers: [AuthController],
 })
 export class AuthModule {}

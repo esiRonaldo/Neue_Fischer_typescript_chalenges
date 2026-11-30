@@ -8,8 +8,6 @@ import {
   NotFoundException,
   // OnApplicationBootstrap,
 } from '@nestjs/common';
-import { CreateThreadDto } from './dto/create-thread.dto.js';
-import { CreateCommentDto } from '../comments/dto/create-comment.dto.js';
 import { UpdateThreadDto } from './dto/update-thread.dto.js';
 
 type AuthorStat = {
@@ -98,7 +96,9 @@ export class ThreadsService  {
     return thread;
   }
 
-  async create(payload: CreateThreadDto): Promise<Thread> {
+  async create(
+    payload: Pick<Thread, 'title' | 'author' | 'body'>,
+  ): Promise<Thread> {
     const thread = this.threadRepository.create({
       title: payload.title,
       author: payload.author,
@@ -118,7 +118,7 @@ export class ThreadsService  {
 
   async addComment(
     threadId: string,
-    payload: CreateCommentDto,
+    payload: Pick<Comment, 'author' | 'body'>,
   ): Promise<Comment> {
     await this.findById(threadId);
     return this.commentsService.create(threadId, payload);

@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { Comment } from './comment.entity.js';
-import { CreateCommentDto } from './dto/create-comment.dto.js';
 
 // LEARN: TypeORM wraps every database error in a QueryFailedError.
 // driverError is the original SQLite error, and its code says what went wrong.
@@ -30,7 +29,10 @@ export class CommentsService {
     return comment;
   }
 
-  async create(threadId: string, payload: CreateCommentDto): Promise<Comment> {
+  async create(
+    threadId: string,
+    payload: Pick<Comment, 'author' | 'body'>,
+  ): Promise<Comment> {
     const comment = this.commentsRepository.create({
       threadId,
       author: payload.author,

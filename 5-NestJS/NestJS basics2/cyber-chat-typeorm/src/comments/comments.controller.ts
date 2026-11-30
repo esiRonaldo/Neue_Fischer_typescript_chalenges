@@ -4,10 +4,11 @@ import {
   CommentResponseDto,
   toCommentResponse,
 } from './dto/comment-response.dto.js';
+import { Public } from '../auth/public.decorator.js';
 
 @Controller('comments')
 export class CommentsController {
-  constructor(private readonly commentsService: CommentsService) {}
+  constructor(private readonly commentsService: CommentsService) { }
 
   @Get()
   async findAll(): Promise<CommentResponseDto[]> {
@@ -15,6 +16,7 @@ export class CommentsController {
     return comments.map(toCommentResponse);
   }
 
+  @Public()
   @Get(':id')
   async findById(
     @Param('id', ParseUUIDPipe) id: string,

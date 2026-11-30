@@ -13,12 +13,6 @@ export class CreateThreadDto {
   @Trim()
   @IsString()
   @IsNotEmpty()
-  @MaxLength(40)
-  author: string;
-
-  @Trim()
-  @IsString()
-  @IsNotEmpty()
   @MaxLength(5000)
   body: string;
 }

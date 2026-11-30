@@ -24,11 +24,16 @@ import {
   toCommentResponse,
 } from '../comments/dto/comment-response.dto.js';
 import { ParseDatePipe } from '../common/pipes/parse-date.pipe.js';
+import { Public } from '../auth/public.decorator.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import type { AuthUser } from '../auth/auth.types.js';
+
 
 @Controller('threads')
 export class ThreadsController {
   constructor(private readonly threadsService: ThreadsService) { }
 
+  @Public()
   @Get()
   async findAll(
     @Query('author') author?: string,
@@ -38,11 +43,13 @@ export class ThreadsController {
     return threads.map(toThreadResponse);
   }
 
+  @Public()
   @Get('authors')
   getAuthorStats() {
     return this.threadsService.getAuthorStats();
   }
 
+  @Public()
   @Get(':id')
   async findById(
     @Param('id', ParseUUIDPipe) id: string,
@@ -50,10 +57,16 @@ export class ThreadsController {
     const thread = await this.threadsService.findById(id);
     return toThreadResponse(thread);
   }
-
   @Post()
-  async create(@Body() payload: CreateThreadDto): Promise<ThreadResponseDto> {
-    const thread = await this.threadsService.create(payload);
+  async create(
+    @Body() payload: CreateThreadDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<ThreadResponseDto> {
+    const thread = await this.threadsService.create({
+      title: payload.title,
+      body: payload.body,
+      author: user.username,
+    });
     return toThreadResponse(thread);
   }
 
@@ -61,8 +74,12 @@ export class ThreadsController {
   async addComment(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() payload: CreateCommentDto,
+    @CurrentUser() user: AuthUser
   ): Promise<CommentResponseDto> {
-    const comment = await this.threadsService.addComment(id, payload);
+    const comment = await this.threadsService.addComment(id, {
+      body: payload.body,
+      author: user.username
+    });
     return toCommentResponse(comment);
   }
 
