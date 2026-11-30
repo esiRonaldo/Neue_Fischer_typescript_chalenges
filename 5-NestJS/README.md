@@ -1010,3 +1010,150 @@ Open coverage/index.html in the browser and show both services at 100 % lines.
 
 Hint
 npm run test:cov runs the *.spec.ts files, not the e2e tests. The column “Uncovered Line #s” names the lines no test reaches. A line that depends on the database, like the statistics of the authors, is easier to test against SQLite than with mocks.
+
+
+# NestJS Authentication - Challenges
+Translate this file ↗
+The challenges are written as tickets: a short context, then a box with acceptance criteria, which describe what the result must do, and technical requirements, which name what you have to use. If you get stuck, open the step-by-step help below a ticket.
+
+Every ticket names its tests under Technical requirements: one or two e2e tests for the behavior that would hurt most if it broke. The tests you already have keep passing.
+
+Accounts with Passwords
+Anyone can post as any other person: Cyber Chat retrieves the author’s name from the request body, and there is nothing stopping a client from putting ada into the request. The first step is account creation. People sign up with a username and a password, and Cyber Chat must not reveal these passwords, not even from a copy of its database.
+
+Challenge
+0/7
+Accounts with Passwords
+Acceptance criteria
+
+
+POST /auth/register with { "username": "ada", "password": "correct horse battery staple" } answers 201 with exactly the fields id and username
+
+A second registration with the same username answers 409
+
+A password shorter than 15 or longer than 128 characters answers 400, and so does a username that is missing, empty, or longer than 40 characters
+
+The users table stores an Argon2id hash for each user, never the password itself
+Technical requirements
+
+
+A User entity with id (UUID), username (unique, up to 40 characters), and passwordHash
+
+Passwords are hashed with the argon2 package, and the response is mapped with a response DTO
+
+Tests: an e2e test that registers a user and checks the whole response body with toEqual, and one for the 409
+Done when
+Register ada twice: the first request answers 201 with id and username, the second 409.
+
+Step by step
+Stop the server and delete data/cyber-chat.sqlite. The sample threads were written by authors without an account, and whoever registers one of those names would later count as their author.
+Install argon2. Generate the users module and service with nest g module users and nest g service users --no-spec.
+Create src/users/user.entity.ts with a class User: @Entity("users"), @PrimaryGeneratedColumn("uuid") for id, @Column({ length: 40, unique: true }) for username, and @Column() for passwordHash. Register it with TypeOrmModule.forFeature([User]) in UsersModule, and export UsersService.
+In UsersService, inject the repository and add findByUsername(username) with findOneBy(), and create(username, passwordHash), which throws a ConflictException when existsBy({ username }) finds the name.
+Generate the auth module, service, and controller with --no-spec for the service and the controller. AuthModule imports UsersModule.
+Create src/auth/dto/register.dto.ts with RegisterDto: username with the rules the old author field had (@Transform() for the spaces, @IsString(), @IsNotEmpty(), @MaxLength(40)), and password with @IsString(), @MinLength(15), and @MaxLength(128).
+In AuthService, add register(dto): hash the password with argon2.hash() and pass the username and the hash to UsersService.create().
+Create src/users/dto/user-response.dto.ts with @Expose() on id and username. In AuthController, add @Post("register"), which maps the new user with plainToInstance(..., { excludeExtraneousValues: true }).
+Create test/auth.e2e-spec.ts with the two tests.
+Hint
+If the second registration answers 500 instead of 409, the unique column stopped the insert before your service could. Check with existsBy() before you call save().
+
+A Token for Every Login
+An account alone will not be sufficient for the next request. Clients need something they can send with every request to prove their identity without having to provide their password each time.
+
+Challenge
+0/6
+A Token for Every Login
+Acceptance criteria
+
+
+POST /auth/login with the right username and password answers 200 with { "accessToken": "..." }
+
+A wrong password and an unknown username both answer 401 with the same message
+
+The token is a JWT. Its payload holds the user’s ID in sub, the username, and an expiry one hour after the login.
+
+Without JWT_SECRET, the application does not start
+Technical requirements
+
+
+@nestjs/jwt signs the token, and the secret comes from .env through ConfigService, never from the code
+
+Tests: an e2e test that logs in and receives a token, and one for the 401 of a wrong password. vitest.config.e2e.ts gives the tests a JWT_SECRET of their own.
+Done when
+Log in as ada, paste the token into the debugger at jwt.io, and show sub, username, and exp. Then log in with a wrong password: 401.
+
+Step by step
+Install @nestjs/jwt. Generate a secret with node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))", add it to .env as JWT_SECRET, and add JWT_SECRET= without a value to .env.example.
+In AuthModule, import JwtModule.registerAsync() with imports: [ConfigModule], inject: [ConfigService], and a factory that returns secret: config.getOrThrow<string>("JWT_SECRET") and signOptions: { expiresIn: "1h" }.
+Create LoginDto with username and password, both with @IsString().
+Create src/auth/auth.types.ts with export type JwtPayload = { sub: string; username: string };.
+In AuthService, inject JwtService and add login(dto): find the user with findByUsername(), check the password with argon2.verify(user.passwordHash, dto.password), and throw new UnauthorizedException("Invalid username or password") if either fails. Otherwise return this.jwtService.signAsync({ sub: user.id, username: user.username }).
+In AuthController, add @Post("login") with @HttpCode(HttpStatus.OK), which returns { accessToken }.
+Add JWT_SECRET with any string of at least 32 characters to the env section of vitest.config.e2e.ts, next to DATABASE_PATH, and write the two tests.
+Hint
+If the login answers 500 and the server log says secretOrPrivateKey must have a value, JWT_SECRET exists in .env but is empty.
+
+Write Under Your Own Name
+Reading remains possible for everyone, but writing requires registration. At present, a client can still post under another person’s name, as the author is taken from the request body. From now on, the author of a thread or comment will be the user who owns the token.
+
+Challenge
+0/7
+Write Under Your Own Name
+Acceptance criteria
+
+
+GET /threads, GET /threads/authors, GET /threads/:id, GET /comments/:id, registration, and login work without a token
+
+POST /threads, PATCH /threads/:id, DELETE /threads/:id, POST /threads/:id/comments, and DELETE /comments/:id answer 401 without a valid token
+
+A thread or comment created with a token has the token’s username as author
+
+author in the body of a new thread or comment answers 400
+Technical requirements
+
+
+One global guard registered with APP_GUARD, and open routes are marked with a @Public() decorator
+
+Handlers read the user with a @CurrentUser() decorator of your own, not with @Req()
+
+Tests: an e2e test for the 401 of a write without a token, and one that shows that the author comes from the token. The existing e2e tests pass again, now with a token.
+Done when
+Create a thread without a token (401), then with ada’s token and "author": "eve" in the body (400), then without author (201, and the thread shows "author": "ada").
+
+Step by step
+Add AuthUser = { id: string; username: string } and AuthenticatedRequest = Request & { user: AuthUser } to auth.types.ts, with Request imported with import type from "express".
+Create src/auth/public.decorator.ts with IS_PUBLIC_KEY and Public = () => SetMetadata(IS_PUBLIC_KEY, true).
+Create src/auth/auth.guard.ts. canActivate() first asks Reflector with getAllAndOverride() whether the route is public. Otherwise it reads the Bearer token from the Authorization header, verifies it with jwtService.verifyAsync(), and sets request.user = { id: payload.sub, username: payload.username }. A missing or invalid token throws UnauthorizedException.
+Register the guard in the providers of AuthModule with { provide: APP_GUARD, useClass: AuthGuard }. Put @Public() on the register and login routes and on the four reading routes.
+Create src/auth/current-user.decorator.ts with createParamDecorator(), which returns request.user.
+Delete author with its decorators from CreateThreadDto and CreateCommentDto.
+In ThreadsController, add @CurrentUser() user: AuthUser to the handlers that create threads and comments. Pass { title: dto.title, body: dto.body, author: user.username } and { body: dto.body, author: user.username } to the services.
+Change the parameter types of ThreadsService.create(), ThreadsService.addComment(), and CommentsService.create() to Pick<Thread, "title" | "author" | "body"> and Pick<Comment, "author" | "body">. Run npm run check. The unit and integration tests pass as they are.
+Create test/sign-up.ts with a helper that registers and logs in a user and returns the token. In test/threads.e2e-spec.ts, get a token in beforeEach, send it with .set("Authorization", ...) on every request that writes, and remove author from the bodies. Then add the two new tests.
+Hint
+If npm run check reports TS1272 in a controller, AuthUser is imported with a normal import. It is a type, so it needs import type.
+
+Bonus: Who Am I?
+A client that stores a token wants to know who owns that token, for example, to display the username in its header.
+
+Challenge
+0/4
+Who Am I?
+Acceptance criteria
+
+
+GET /auth/me with a valid token answers 200 with id and username
+
+Without a token, it answers 401
+Technical requirements
+
+
+The route reads the user with @CurrentUser() and sends no query to the database
+
+Test: an e2e test that calls the route with a token from your sign-up helper
+Done when
+Call GET /auth/me with ada’s token and without one.
+
+Hint
+If GET /auth/me answers 200 without a token, with an empty body, @Public() sits on the class AuthController. Put it on the register and login routes only.
