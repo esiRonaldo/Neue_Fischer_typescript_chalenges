@@ -1,10 +1,12 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { UserResponseDto } from '../users/dto/user-response.dto.js';
 import { plainToInstance } from 'class-transformer';
 import { LoginDto } from './dto/login.dto.js';
 import { Public } from './public.decorator.js';
+import { CurrentUser } from './current-user.decorator.js';
+import type { AuthUser } from './auth.types.js';
 
 @Controller('auth')
 export class AuthController {
@@ -27,4 +29,8 @@ export class AuthController {
         return { accessToken }
     }
 
+    @Get('me')
+    me(@CurrentUser() user:AuthUser):AuthUser{
+        return user
+    }
 }
