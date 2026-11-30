@@ -1157,3 +1157,137 @@ Call GET /auth/me with ada’s token and without one.
 
 Hint
 If GET /auth/me answers 200 without a token, with an empty body, @Public() sits on the class AuthController. Put it on the register and login routes only.
+
+
+# NestJS Authorization - Challenges
+Translate this file ↗
+Each challenge is structured as a ticket: a short context, followed by acceptance criteria describing the observable behavior and technical requirements naming the building blocks to use. If you get stuck, expand the step-by-step guide or hint below the ticket.
+
+Every ticket lists the required tests under Technical requirements: one or two e2e tests covering the most important failure modes. All existing unit, integration, and e2e tests must keep passing.
+
+Only Authors Change Their Posts
+Cyber Chat records the author of every thread and comment from the caller’s JWT, but it does not check author on updates or deletes yet. Right now, any logged-in account can rewrite someone else’s thread or delete another user’s comments. Restrict editing and deleting to the original author.
+
+Challenge
+0/6
+Only Authors Change Their Posts
+Acceptance criteria
+
+
+PATCH /threads/:id by anyone other than the thread’s author answers 403, and the stored thread remains unchanged
+
+DELETE /threads/:id and DELETE /comments/:id by anyone other than the author answer 403
+
+Authors can still edit and delete their own threads and comments
+
+Requests for an unknown :id still answer 404 for every logged-in user
+Technical requirements
+
+
+ThreadsService and CommentsService check author after loading the entity and throw a ForbiddenException on mismatch
+
+Tests: an e2e test verifying 403 when another user sends PATCH /threads/:id (including a GET check that the thread stayed unchanged), and an e2e test verifying 403 when another user deletes a comment
+Done when
+Log in as ada and create a thread. Log in as bob and try to update its title and delete it: both requests answer 403. As ada, update the title: 200.
+
+Step by step
+In ThreadsService, extract a private helper findOneOrThrow(id: string): Promise<Thread> that loads a thread via findOneBy({ id }) and throws NotFoundException when none exists.
+Add a third parameter user: AuthUser to update(). Load the thread with findOneOrThrow(id), and throw new ForbiddenException("Only the author may edit this thread") when thread.author !== user.username. Merge the DTO and save as before.
+Add user: AuthUser to remove(). Load the thread with findOneOrThrow(id), check thread.author !== user.username in the same way, and delete the loaded entity with this.threads.remove(thread). The 404 for unknown IDs now comes from findOneOrThrow() instead of checking affected.
+Add user: AuthUser to CommentsService.markDeleted() and check comment.author !== user.username right after findById(id).
+In ThreadsController and CommentsController, inject @CurrentUser() user: AuthUser into the three handlers (PATCH /threads/:id, DELETE /threads/:id, DELETE /comments/:id) and pass user to the service methods.
+Run npm run check. TypeScript will list every unit and integration test that still calls update(), remove(), or markDeleted() without a user argument. Pass a matching user object such as { id: "u1", username: "ada" }, and make sure the mocked thread in the update() unit test has author: "ada". In the unit test for deleting an unknown thread, mock findOneBy() to return null instead of mocking delete() with affected: 0.
+Create test/authorization.e2e-spec.ts with the two required e2e tests. Each test registers two distinct users via your signUp() helper.
+Hint
+If the second signUp() call in a test fails with 409 Conflict, both calls are registering the default username "ada". Pass a second username explicitly, such as signUp(app, "bob").
+
+Moderators
+When an account posts spam or insults, the community cannot wait for the author to remove their own posts. Trusted moderators need permission to delete any thread or comment and attach internal moderation notes to threads. Moderators must not edit someone else’s thread, however: modifying a post’s text would alter content published under another user’s name.
+
+Challenge
+0/7
+Moderators
+Acceptance criteria
+
+
+DELETE /threads/:id and DELETE /comments/:id by a moderator succeed for any thread or comment
+
+PATCH /threads/:id by a moderator on another user’s thread still answers 403
+
+PUT /threads/:id/moderation-note with { "note": "..." } answers 204 for moderators, 403 for regular members, and 401 without a token; the note still never appears in GET /threads or GET /threads/:id
+
+After npm run build, running node dist/set-role.js <username> <member|moderator> updates a user’s role, taking effect on their next login
+Technical requirements
+
+
+A role column on User supporting "member" (default) and "moderator", included in JwtPayload and AuthUser
+
+A @Roles() decorator created with Reflector.createDecorator() and a global RolesGuard registered after AuthGuard
+
+Tests: an e2e test where a moderator deletes another user’s thread, and an e2e test verifying 403 when a regular member calls PUT /threads/:id/moderation-note; extend signUp() to accept an optional role
+Done when
+Promote your account to moderator with set-role.js and log in again. Delete another user’s thread (204) and set a moderation note on an existing thread (204). Calling the moderation-note route with a member token answers 403.
+
+Step by step
+In src/users/user.entity.ts, export type Role = "member" | "moderator"; and add role: Role decorated with @Column({ type: "text", default: "member" }).
+Add role: Role to JwtPayload and AuthUser in src/auth/auth.types.ts, include user.role when signing the token in AuthService.login(), and copy payload.role onto request.user in AuthGuard.
+Create src/auth/roles.decorator.ts exporting export const Roles = Reflector.createDecorator<Role[]>();.
+Create src/auth/roles.guard.ts. In canActivate(), read the required roles via this.reflector.getAllAndOverride(Roles, [context.getHandler(), context.getClass()]). Return true when roles is undefined; otherwise return roles.includes(request.user.role).
+Register { provide: APP_GUARD, useClass: RolesGuard } in the providers array of AuthModule, directly below AuthGuard.
+In ThreadsService.remove() and CommentsService.markDeleted(), allow moderators to delete: throw ForbiddenException only when author !== user.username && user.role !== "moderator". Leave ThreadsService.update() restricted to the author only.
+Create src/threads/dto/moderation-note.dto.ts with note: string (@IsString(), @MaxLength(2000)). Add setModerationNote(id: string, note: string) to ThreadsService: load the thread with findOneOrThrow(id), assign thread.moderationNote = note, and save. In ThreadsController, add a handler decorated with @Roles(["moderator"]), @Put(":id/moderation-note"), and @HttpCode(HttpStatus.NO_CONTENT).
+Add setRole(username: string, role: Role) to UsersService, throwing NotFoundException if the username does not exist. Create src/set-role.ts: read username and role from process.argv.slice(2), exit with a usage message if role is neither "member" nor "moderator", boot the container via NestFactory.createApplicationContext(AppModule, { logger: ["error"] }), call app.get(UsersService).setRole(username, role), and close the context with await app.close().
+Add a third parameter role: Role = "member" to signUp() in test/sign-up.ts. When role !== "member", update the row between registration and login via app.get<Repository<User>>(getRepositoryToken(User)).update({ username }, { role }).
+Run npm run check and add role: "member" to user fixtures in your unit and integration tests. Then add the two e2e tests to test/authorization.e2e-spec.ts.
+Hint
+If PUT /threads/:id/moderation-note without a token answers 500 instead of 401, RolesGuard is running before AuthGuard and reading user.role while request.user is still undefined. Check the order of your two APP_GUARD providers in AuthModule.
+
+Bonus: Read the Moderation Note
+Moderators can store a note on a thread, but no endpoint exposes it yet. Add a moderator-only route to read the note back.
+
+Challenge
+0/4
+Read the Moderation Note
+Acceptance criteria
+
+
+GET /threads/:id/moderation-note answers 200 with { "note": "..." } for moderators, or { "note": null } when the thread has no note yet
+
+Regular members receive 403, and an unknown thread :id answers 404 for moderators
+Technical requirements
+
+
+Restrict the endpoint with @Roles(["moderator"])
+
+Test: an e2e test where a moderator sets a note on a thread and reads it back via GET
+Done when
+As a moderator, set a moderation note on a thread and fetch it with GET /threads/:id/moderation-note.
+
+Hint
+@Get(":id/moderation-note") and @Get(":id") can coexist in ThreadsController in either order because their URL paths have a different number of segments.
+
+Bonus: Appoint Moderators
+Promoting every new moderator via set-role.js requires shell access to the host. Let existing moderators grant and revoke the moderator role through the API.
+
+Challenge
+0/5
+Appoint Moderators
+Acceptance criteria
+
+
+PATCH /users/:username/role with { "role": "moderator" } or { "role": "member" } answers 204 for moderators, and the updated role takes effect on that user’s next login
+
+Any other role value answers 400, and an unknown username answers 404
+
+Regular members receive 403
+Technical requirements
+
+
+Add a UsersController to UsersModule, restricted with @Roles(["moderator"]), using a DTO that validates the two allowed role values
+
+Test: an e2e test where a moderator promotes a member, verifies that the member’s old token still receives 403, logs the promoted user in again, and verifies that the new token succeeds
+Done when
+As a moderator, promote bob via PATCH /users/bob/role. Verify that bob still gets 403 when deleting someone else’s thread with his old token, then log in as bob again and delete the thread (204).
+
+Hint
+@IsIn(["member", "moderator"]) from class-validator rejects every value outside the allowed list with 400 Bad Request.
