@@ -6,7 +6,7 @@ import { Repository, MoreThanOrEqual, FindOptionsWhere } from 'typeorm';
 import {
   Injectable,
   NotFoundException,
-  OnApplicationBootstrap,
+  // OnApplicationBootstrap,
 } from '@nestjs/common';
 import { CreateThreadDto } from './dto/create-thread.dto.js';
 import { CreateCommentDto } from '../comments/dto/create-comment.dto.js';
@@ -25,43 +25,45 @@ function sortByMostThreads(stats: readonly AuthorStat[]): AuthorStat[] {
   return stats.toSorted(byMostThreadsThenName);
 }
 
-const sampleThreads: CreateThreadDto[] = [
-  {
-    title: 'Tabs or spaces, final answer?',
-    author: 'pixelpirate',
-    body: 'My team argues about this in every code review. What does your formatter do?',
-  },
-  {
-    title: 'Is SQLite enough for a side project?',
-    author: 'neonbyte',
-    body: 'I expect maybe a hundred users. Do I really need a database server?',
-  },
-];
+// const sampleThreads: CreateThreadDto[] = [
+//   {
+//     title: 'Tabs or spaces, final answer?',
+//     author: 'pixelpirate',
+//     body: 'My team argues about this in every code review. What does your formatter do?',
+//   },
+//   {
+//     title: 'Is SQLite enough for a side project?',
+//     author: 'neonbyte',
+//     body: 'I expect maybe a hundred users. Do I really need a database server?',
+//   },
+// ];
 
 @Injectable()
-export class ThreadsService implements OnApplicationBootstrap {
+//This could run without Author using onApplication we dont need it anymore
+// export class ThreadsService implements OnApplicationBootstrap {
+export class ThreadsService  {
   constructor(
     @InjectRepository(Thread)
     private readonly threadRepository: Repository<Thread>,
     private readonly commentsService: CommentsService,
   ) { }
 
-  async onApplicationBootstrap(): Promise<void> {
-    // LEARN: without the tables (migrations not run), SQLite only says
-    // "no such table: threads". The app still crashes, but with a hint for
-    // humans. `cause` keeps the original error, so nothing gets lost.
-    try {
-      if ((await this.threadRepository.count()) > 0) return;
-      await this.threadRepository.save(
-        this.threadRepository.create(sampleThreads),
-      );
-    } catch (error) {
-      throw new Error(
-        'Could not seed the sample threads. Did you run "npm run migration:run"?',
-        { cause: error },
-      );
-    }
-  }
+  // async onApplicationBootstrap(): Promise<void> {
+  //   // LEARN: without the tables (migrations not run), SQLite only says
+  //   // "no such table: threads". The app still crashes, but with a hint for
+  //   // humans. `cause` keeps the original error, so nothing gets lost.
+  //   try {
+  //     if ((await this.threadRepository.count()) > 0) return;
+  //     await this.threadRepository.save(
+  //       this.threadRepository.create(sampleThreads),
+  //     );
+  //   } catch (error) {
+  //     throw new Error(
+  //       'Could not seed the sample threads. Did you run "npm run migration:run"?',
+  //       { cause: error },
+  //     );
+  //   }
+  // }
 
   async findAll(
     author?: string, 
