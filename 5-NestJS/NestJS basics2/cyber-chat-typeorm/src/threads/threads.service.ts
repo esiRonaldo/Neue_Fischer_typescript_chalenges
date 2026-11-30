@@ -3,12 +3,14 @@ import { CommentsService } from '../comments/comments.service.js';
 import type { Comment } from '../comments/comment.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, MoreThanOrEqual, FindOptionsWhere } from 'typeorm';
+import { UpdateThreadDto } from './dto/update-thread.dto.js';
 import {
+  ForbiddenException,
   Injectable,
   NotFoundException,
   // OnApplicationBootstrap,
 } from '@nestjs/common';
-import { UpdateThreadDto } from './dto/update-thread.dto.js';
+import type { AuthUser } from '../auth/auth.types.js';
 
 type AuthorStat = {
   author: string;
@@ -39,12 +41,12 @@ function sortByMostThreads(stats: readonly AuthorStat[]): AuthorStat[] {
 @Injectable()
 //This could run without Author using onApplication we dont need it anymore
 // export class ThreadsService implements OnApplicationBootstrap {
-export class ThreadsService  {
+export class ThreadsService {
   constructor(
     @InjectRepository(Thread)
     private readonly threadRepository: Repository<Thread>,
     private readonly commentsService: CommentsService,
-  ) { }
+  ) {}
 
   // async onApplicationBootstrap(): Promise<void> {
   //   // LEARN: without the tables (migrations not run), SQLite only says
@@ -64,8 +66,8 @@ export class ThreadsService  {
   // }
 
   async findAll(
-    author?: string, 
-    since?: Date
+    author?: string,
+    since?: Date,
   ): Promise<(Thread & { commentCount: number })[]> {
     const where: FindOptionsWhere<Thread> = {};
     if (author !== undefined) where.author = author;
@@ -96,6 +98,14 @@ export class ThreadsService  {
     return thread;
   }
 
+  private async findOneOrThrow(id: string): Promise<Thread> {
+    const thread = await this.threadRepository.findOneBy({ id });
+    if (!thread) {
+      throw new NotFoundException(`Thread with ID ${id} NOT found.`);
+    }
+    return thread;
+  }
+
   async create(
     payload: Pick<Thread, 'title' | 'author' | 'body'>,
   ): Promise<Thread> {
@@ -107,10 +117,14 @@ export class ThreadsService  {
     return this.threadRepository.save(thread);
   }
 
-  async update(id: string, dto: UpdateThreadDto): Promise<Thread> {
-    const thread = await this.threadRepository.findOneBy({ id });
-    if (!thread) {
-      throw new NotFoundException(`Thread with ID ${id} NOT found.`);
+  async update(
+    id: string,
+    dto: UpdateThreadDto,
+    user: AuthUser,
+  ): Promise<Thread> {
+    const thread = await this.findOneOrThrow(id);
+    if (thread.author !== user.username) {
+      throw new ForbiddenException(`Only the author may edit this Thread.`);
     }
     this.threadRepository.merge(thread, dto);
     return this.threadRepository.save(thread);
@@ -124,11 +138,12 @@ export class ThreadsService  {
     return this.commentsService.create(threadId, payload);
   }
 
-  async remove(id: string): Promise<void> {
-    const result = await this.threadRepository.delete(id);
-    if (!result.affected) {
-      throw new NotFoundException(`Thread with ID ${id} NOT found.`);
+  async remove(id: string, user: AuthUser): Promise<void> {
+    const thread = await this.findOneOrThrow(id);
+    if (thread.author !== user.username) {
+      throw new ForbiddenException('Only the author may delete this thread');
     }
+    await this.threadRepository.remove(thread);
   }
 
   async getAuthorStats(): Promise<AuthorStat[]> {

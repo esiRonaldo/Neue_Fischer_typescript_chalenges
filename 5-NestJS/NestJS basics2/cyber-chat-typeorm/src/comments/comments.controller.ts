@@ -5,10 +5,12 @@ import {
   toCommentResponse,
 } from './dto/comment-response.dto.js';
 import { Public } from '../auth/public.decorator.js';
+import type { AuthUser } from '../auth/auth.types.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
 
 @Controller('comments')
 export class CommentsController {
-  constructor(private readonly commentsService: CommentsService) { }
+  constructor(private readonly commentsService: CommentsService) {}
 
   @Get()
   async findAll(): Promise<CommentResponseDto[]> {
@@ -28,8 +30,9 @@ export class CommentsController {
   @Delete(':id')
   async markDeleted(
     @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
   ): Promise<CommentResponseDto> {
-    const comment = await this.commentsService.markDeleted(id);
+    const comment = await this.commentsService.markDeleted(id, user);
     return toCommentResponse(comment);
   }
 }

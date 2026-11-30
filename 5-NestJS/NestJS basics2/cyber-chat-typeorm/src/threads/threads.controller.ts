@@ -28,10 +28,9 @@ import { Public } from '../auth/public.decorator.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { AuthUser } from '../auth/auth.types.js';
 
-
 @Controller('threads')
 export class ThreadsController {
-  constructor(private readonly threadsService: ThreadsService) { }
+  constructor(private readonly threadsService: ThreadsService) {}
 
   @Public()
   @Get()
@@ -74,11 +73,11 @@ export class ThreadsController {
   async addComment(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() payload: CreateCommentDto,
-    @CurrentUser() user: AuthUser
+    @CurrentUser() user: AuthUser,
   ): Promise<CommentResponseDto> {
     const comment = await this.threadsService.addComment(id, {
       body: payload.body,
-      author: user.username
+      author: user.username,
     });
     return toCommentResponse(comment);
   }
@@ -87,14 +86,18 @@ export class ThreadsController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateThreadDto,
+    @CurrentUser() user: AuthUser,
   ): Promise<ThreadResponseDto> {
-    const thread = await this.threadsService.update(id, dto);
+    const thread = await this.threadsService.update(id, dto, user);
     return toThreadResponse(thread);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.threadsService.remove(id);
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ): Promise<void> {
+    return this.threadsService.remove(id, user);
   }
 }

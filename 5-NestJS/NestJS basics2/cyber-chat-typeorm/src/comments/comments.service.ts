@@ -1,7 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { Comment } from './comment.entity.js';
+import type { AuthUser } from '../auth/auth.types.js';
 
 // LEARN: TypeORM wraps every database error in a QueryFailedError.
 // driverError is the original SQLite error, and its code says what went wrong.
@@ -55,8 +60,11 @@ export class CommentsService {
     }
   }
 
-  async markDeleted(id: string): Promise<Comment> {
+  async markDeleted(id: string, user: AuthUser): Promise<Comment> {
     const comment = await this.findById(id);
+    if (comment.author !== user.username) {
+      throw new ForbiddenException('Only the author may delete this comment');
+    }
     comment.body = 'deleted';
     return this.commentsRepository.save(comment);
   }

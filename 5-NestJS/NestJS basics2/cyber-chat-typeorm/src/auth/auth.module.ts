@@ -7,7 +7,8 @@ import { AuthController } from './auth.controller.js';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './auth.guard.js';
 
-@Module({//TODO: use factory when we want to read from env?
+@Module({
+  //TODO: use factory when we want to read from env?
   imports: [
     UsersModule,
     JwtModule.registerAsync({
@@ -19,7 +20,7 @@ import { AuthGuard } from './auth.guard.js';
       }),
     }),
   ],
-  providers: [AuthService,  { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
   controllers: [AuthController],
 })
 export class AuthModule {}
