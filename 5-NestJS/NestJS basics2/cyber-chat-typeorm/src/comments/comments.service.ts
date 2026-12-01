@@ -62,7 +62,7 @@ export class CommentsService {
 
   async markDeleted(id: string, user: AuthUser): Promise<Comment> {
     const comment = await this.findById(id);
-    if (comment.author !== user.username) {
+    if (comment.author !== user.username && user.role !== 'moderator') {
       throw new ForbiddenException('Only the author may delete this comment');
     }
     comment.body = 'deleted';

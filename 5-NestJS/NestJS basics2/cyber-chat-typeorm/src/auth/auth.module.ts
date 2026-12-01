@@ -6,9 +6,10 @@ import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './auth.guard.js';
+import { RolesGuard } from './roles.guard.js';
 
 @Module({
-  //TODO: use factory when we want to read from env?
+  //TODO: use factory when we want to read from env?what does this do?
   imports: [
     UsersModule,
     JwtModule.registerAsync({
@@ -20,7 +21,11 @@ import { AuthGuard } from './auth.guard.js';
       }),
     }),
   ],
-  providers: [AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [
+    AuthService,
+    { provide: APP_GUARD, useClass: AuthGuard }, //Order important
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
   controllers: [AuthController],
 })
 export class AuthModule {}

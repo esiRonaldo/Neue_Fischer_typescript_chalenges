@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ThreadsService } from './threads.service.js';
@@ -27,10 +28,12 @@ import { ParseDatePipe } from '../common/pipes/parse-date.pipe.js';
 import { Public } from '../auth/public.decorator.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { AuthUser } from '../auth/auth.types.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { ModerationNoteDto } from './dto/moderation-note.dto.js';
 
 @Controller('threads')
 export class ThreadsController {
-  constructor(private readonly threadsService: ThreadsService) {}
+  constructor(private readonly threadsService: ThreadsService) { }
 
   @Public()
   @Get()
@@ -100,4 +103,15 @@ export class ThreadsController {
   ): Promise<void> {
     return this.threadsService.remove(id, user);
   }
+
+  @Roles(['moderator'])
+  @Put(':id/moderation-note')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  setModerationNote(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ModerationNoteDto,
+  ): Promise<void> {
+    return this.threadsService.setModerationNote(id, dto.note)
+  }
+
 }

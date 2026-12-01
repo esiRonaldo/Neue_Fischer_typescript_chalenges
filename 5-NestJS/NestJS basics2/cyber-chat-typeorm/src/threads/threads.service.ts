@@ -46,7 +46,7 @@ export class ThreadsService {
     @InjectRepository(Thread)
     private readonly threadRepository: Repository<Thread>,
     private readonly commentsService: CommentsService,
-  ) {}
+  ) { }
 
   // async onApplicationBootstrap(): Promise<void> {
   //   // LEARN: without the tables (migrations not run), SQLite only says
@@ -140,10 +140,16 @@ export class ThreadsService {
 
   async remove(id: string, user: AuthUser): Promise<void> {
     const thread = await this.findOneOrThrow(id);
-    if (thread.author !== user.username) {
+    if (thread.author !== user.username && user.role !== 'moderator') {
       throw new ForbiddenException('Only the author may delete this thread');
     }
     await this.threadRepository.remove(thread);
+  }
+
+  async setModerationNote(id: string, note: string): Promise<void> {
+    const thread = await this.findOneOrThrow(id)
+    thread.moderationNote = note
+    await this.threadRepository.save(thread)
   }
 
   async getAuthorStats(): Promise<AuthorStat[]> {

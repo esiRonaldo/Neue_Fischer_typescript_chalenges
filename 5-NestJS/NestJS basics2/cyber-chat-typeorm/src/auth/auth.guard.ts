@@ -8,7 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { AuthenticatedRequest, JwtPayload } from './auth.types.js';
 import { IS_PUBLIC_KEY } from './public.decorator.js';
-
+//TODO:explain this
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
@@ -22,7 +22,7 @@ export class AuthGuard implements CanActivate {
       context.getClass(),
     ]);
     if (isPublic) return true;
-
+    //TODO: what is token? review all
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const [type, token] = request.headers.authorization?.split(' ') ?? [];
     if (type !== 'Bearer' || !token) {
@@ -31,7 +31,11 @@ export class AuthGuard implements CanActivate {
 
     try {
       const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
-      request.user = { id: payload.sub, username: payload.username };
+      request.user = {
+        id: payload.sub,
+        username: payload.username,
+        role: payload.role,
+      };
     } catch {
       throw new UnauthorizedException();
     }
