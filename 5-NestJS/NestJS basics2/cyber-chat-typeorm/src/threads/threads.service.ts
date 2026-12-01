@@ -152,6 +152,11 @@ export class ThreadsService {
     await this.threadRepository.save(thread)
   }
 
+  async getModerationNote(id: string): Promise<{ note: string | null }> {
+    const thread = await this.findOneOrThrow(id)
+    return { note: thread.moderationNote }
+  }
+
   async getAuthorStats(): Promise<AuthorStat[]> {
     const counts = new Map<string, number>();
 

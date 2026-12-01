@@ -114,4 +114,11 @@ export class ThreadsController {
     return this.threadsService.setModerationNote(id, dto.note)
   }
 
+  @Roles(['moderator'])
+  @Get(':id/moderation-note')
+  getModerationNote(
+    @Param('id', ParseUUIDPipe) id: string
+  ): Promise<{ note: string | null }> {
+    return this.threadsService.getModerationNote(id)
+  }
 }
