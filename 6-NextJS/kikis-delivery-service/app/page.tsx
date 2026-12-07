@@ -6,7 +6,7 @@ export default function Home() {
   return (
     <main>
       <h2>Welcome!</h2>
-<p>Post a delivery request and Kiki takes care of the rest.</p>
+      <p>Post a delivery request and Kiki takes care of the rest.</p>
 
       {featured && (
         <section>
