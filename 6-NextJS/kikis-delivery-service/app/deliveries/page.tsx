@@ -1,16 +1,15 @@
-import { getAllDeliveries } from "@/lib/services/deliveriesService";
+import { getAllDeliveries } from "@/lib/services/deliveriesService"
 
 export default function DeliveriesPage() {
-    const deliveris = getAllDeliveries()
+    const deliveries = getAllDeliveries()
 
     return (
         <main>
             <h2>All deliveries</h2>
             <ul>
-                {deliveris.map(delivery => (
+                {deliveries.map((delivery) => (
                     <li key={delivery.id}>
                         {delivery.pickup} → {delivery.destination} ({delivery.status})
-
                     </li>
                 ))}
             </ul>

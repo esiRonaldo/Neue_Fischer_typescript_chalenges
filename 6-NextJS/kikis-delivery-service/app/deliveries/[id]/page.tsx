@@ -13,9 +13,9 @@ export default async function DeliveryPage({ params }: DeliveryPageProps) {
     return (
         <main>
             <h2>Delivery #{delivery.id}</h2>
-            <p>PickUp: {delivery.pickup}</p>
-            <p>destination: {delivery.destination}</p>
-            <p>status: {delivery.status}</p>
+            <p>Pickup: {delivery.pickup}</p>
+            <p>Destination: {delivery.destination}</p>
+            <p>Status: {delivery.status}</p>
         </main>
     )
 }
