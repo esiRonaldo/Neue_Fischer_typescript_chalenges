@@ -1,4 +1,5 @@
 import { getAllDeliveries } from "@/lib/services/deliveriesService";
+import Link from "next/link";
 
 export default function Home() {
   const [featured] = getAllDeliveries();
@@ -17,7 +18,7 @@ export default function Home() {
         </section>
       )}
 
-      <a href="/deliveries">See all deliveries</a>
+      <Link href="/deliveries">See all deliveries</Link>
     </main>
   );
 }
