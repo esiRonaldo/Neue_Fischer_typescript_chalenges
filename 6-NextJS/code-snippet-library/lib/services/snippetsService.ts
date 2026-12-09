@@ -37,3 +37,11 @@ export function getAllSnippets(): Snippet[] {
 export function getSnippetById(id: string): Snippet | null {
     return snippets.find((snippet) => snippet.id === id) || null;
 }
+
+let nextId = snippets.length + 1;
+
+export function createSnippet(input: Omit<Snippet, "id">): Snippet {
+    const snippet: Snippet = { id: String(nextId++), ...input };
+    snippets.push(snippet);
+    return snippet;
+}
