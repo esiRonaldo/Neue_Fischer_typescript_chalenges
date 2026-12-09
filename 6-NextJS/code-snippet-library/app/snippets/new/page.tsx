@@ -1,27 +1,6 @@
-import { createSnippet } from "@/lib/services/snippetsService"
-import { revalidatePath } from "next/cache"
+import { addSnippet } from "@/app/actions"
 
 export default function NewSnippetPage() {
-    async function addSnippet(formData: FormData) {
-        "use server"
-        const title = formData.get("title")
-        const language = formData.get("language")
-        const description = formData.get("description")
-        const code = formData.get("code")
-
-        if (
-            typeof title !== "string" ||
-            typeof language !== "string" ||
-            typeof description !== "string" ||
-            typeof code !== "string"
-        ) {
-            throw new Error("All fields are required")
-        }
-
-        createSnippet({ title, language, description, code })
-        revalidatePath("/snippets")
-    }
-
     return (
         <main>
             <h1>New snippet</h1>
