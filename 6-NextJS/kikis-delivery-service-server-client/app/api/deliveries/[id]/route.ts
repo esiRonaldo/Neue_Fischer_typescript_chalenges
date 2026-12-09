@@ -1,0 +1,12 @@
+import { getDeliveryById } from "@/lib/services/deliveriesService";
+
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params
+    const delivery = getDeliveryById(id)
+
+    if (!delivery) {
+        return Response.json({ error: 'Delivery not found' }, { status: 404 })
+    }
+
+    return Response.json(delivery)
+}
