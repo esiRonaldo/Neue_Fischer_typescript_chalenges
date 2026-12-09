@@ -2,7 +2,7 @@ import { getSnippetById } from "@/lib/services/snippetsService"
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
-    const snippet = getSnippetById(id)
+    const snippet = await getSnippetById(id)
 
     if (!snippet) {
         return Response.json({ error: "Snippet not found" }, { status: 404 })

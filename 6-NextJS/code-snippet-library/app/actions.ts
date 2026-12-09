@@ -18,6 +18,6 @@ export async function addSnippet(formData: FormData) {
         throw new Error("All fields are required")
     }
 
-    createSnippet({ title, language, description, code })
+    await createSnippet({ title, language, description, code })
     revalidatePath("/snippets")
 }

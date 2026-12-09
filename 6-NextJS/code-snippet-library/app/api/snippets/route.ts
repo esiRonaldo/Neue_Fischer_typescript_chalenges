@@ -2,7 +2,7 @@ import { createSnippet, getAllSnippets } from "@/lib/services/snippetsService"
 import { revalidatePath } from "next/cache"
 
 export async function GET() {
-    return Response.json(getAllSnippets())
+    return Response.json(await getAllSnippets())
 }
 
 export async function POST(request: Request) {
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
         )
     }
 
-    const snippet = createSnippet({ title, language, description, code })
+    const snippet = await createSnippet({ title, language, description, code })
     revalidatePath("/snippets")
     return Response.json(snippet, { status: 201 })
 }

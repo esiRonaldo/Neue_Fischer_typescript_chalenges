@@ -1,3 +1,5 @@
+import db from "@/lib/db";
+
 export type Snippet = {
     id: string;
     title: string;
@@ -6,42 +8,29 @@ export type Snippet = {
     code: string;
 };
 
-const snippets: Snippet[] = [
-    {
-        id: "1",
-        title: "CSS Grid Areas",
-        language: "CSS",
-        description: "Create a grid with named areas.",
-        code: ".grid-container {\n  display: grid;\n  grid-template-areas:\n    'header header header'\n    'sidebar content content'\n    'footer footer footer'; \n  grid-gap: 10px;\n  background-color: #2196F3;\n  padding: 10px;\n}",
-    },
-    {
-        id: "2",
-        title: "Range of numbers",
-        language: "JavaScript",
-        description: "Build an array from a start value up to an end value.",
-        code: "const range = (start, end) =>\n  Array.from({ length: end - start }, (_, i) => start + i);",
-    },
-    {
-        id: "3",
-        title: "Group by key",
-        language: "TypeScript",
-        description: "Turn a list into buckets keyed by one of its fields.",
-        code: "function groupBy(items, key) {\n  return items.reduce((acc, item) => {\n    (acc[item[key]] ??= []).push(item);\n    return acc;\n  }, {});\n}",
-    },
-];
+type SnippetRow = Omit<Snippet, "id"> & { id: number };
 
-export function getAllSnippets(): Snippet[] {
-    return snippets;
+function mapSnippet(row: SnippetRow): Snippet {
+    return { ...row, id: String(row.id) };
 }
 
-export function getSnippetById(id: string): Snippet | null {
-    return snippets.find((snippet) => snippet.id === id) || null;
+export async function getAllSnippets(): Promise<Snippet[]> {
+    const rows = db.prepare("SELECT * FROM snippets ORDER BY id").all() as SnippetRow[];
+    return rows.map(mapSnippet);
 }
 
-let nextId = snippets.length + 1;
+export async function getSnippetById(id: string): Promise<Snippet | null> {
+    const row = db.prepare("SELECT * FROM snippets WHERE id = ?").get(id) as SnippetRow | undefined;
+    return row ? mapSnippet(row) : null;
+}
 
-export function createSnippet(input: Omit<Snippet, "id">): Snippet {
-    const snippet: Snippet = { id: String(nextId++), ...input };
-    snippets.push(snippet);
-    return snippet;
+export async function createSnippet(input: Omit<Snippet, "id">): Promise<Snippet> {
+    const row = db
+        .prepare(
+            `INSERT INTO snippets (title, language, description, code)
+            VALUES (?, ?, ?, ?)
+            RETURNING *`
+        )
+        .get(input.title, input.language, input.description, input.code) as SnippetRow;
+    return mapSnippet(row);
 }

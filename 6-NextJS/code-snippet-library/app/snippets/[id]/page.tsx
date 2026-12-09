@@ -8,7 +8,7 @@ type SnippetPageProps = {
 
 export default async function SnippetPage({ params }: SnippetPageProps) {
     const { id } = await params
-    const snippet = getSnippetById(id)
+    const snippet = await getSnippetById(id)
 
     if (!snippet) notFound()
 
