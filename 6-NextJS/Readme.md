@@ -158,3 +158,93 @@ Add a dynamic route at /snippets/<id> for the detail page of a single snippet. R
 Use the Link component to connect the pages: each snippet in the list links to its detail page, and the detail page links back to the list.
 Load a monospace font such as JetBrains_Mono for the code, and a separate body font such as Inter for everything else, both from next/font/google. Prefer className and/or variable from next/font (there is no layout fontFamily prop).
 Keep all styling in a single <style> tag inside the root layout. Set the body and heading typography there, and apply the monospace font to pre and code so the snippets read like code. (The real styling of the frontend is part of a future session.)
+
+#Next.js Server vs Client - Challenges
+Translate this file ↗
+Code Along
+The code along continues the Kiki’s Delivery Service app: a Next.js 16 project with the App Router and TypeScript, the deliveriesService, and the /, /deliveries, and /deliveries/[id] routes. Each challenge adds one piece of the server/client picture on top of that app.
+
+Filter the Deliveries with a Client Component
+The deliveries list is a server component, so it cannot filter itself in response to a click. Add a client component that can.
+
+Create a DeliveryFilter component with "use client" at the top of the file
+Give it a deliveries prop typed as DeliveryRequest[], and a piece of state for the selected status
+Render a <select> with one option per status plus an “All” option, and show only the deliveries that match the selected status
+In the /deliveries page, read the deliveries on the server as before, then pass them to <DeliveryFilter> as a prop
+Confirm that changing the dropdown filters the list without a page reload
+Add a “New Delivery” Form with a Server Function
+Customers need a way to create a request. Add a form whose submit handler runs on the server.
+
+Add a createDelivery function to the deliveriesService that accepts a pickup and a destination, gives the new request a generated id and a status of "active", pushes it onto the array, and returns it
+Create a /deliveries/new route with a page.tsx
+In that page, define an inline server function ("use server" as the first line of the function body) that reads pickup and destination from its FormData, checks that both are strings, calls createDelivery, and then calls revalidatePath("/deliveries")
+Render a <form> whose action is that server function, with text inputs named pickup and destination and a submit button
+Submit the form, then visit /deliveries and confirm the new request appears
+Move the Server Function into Its Own File
+Refactor the form so its submit handler lives in a shared file, the way you would when a client component needs to call it.
+
+Create app/actions.ts with "use server" at the top, and move the addDelivery function there as a named export
+Import addDelivery into the page and pass it to the form’s action
+Confirm the form still works exactly as before
+Expose the Deliveries as an API Route
+Add an HTTP endpoint so a client outside your UI could read the deliveries.
+
+Create app/api/deliveries/route.ts with an exported GET function that reads all deliveries and returns them with Response.json
+Create app/api/deliveries/[id]/route.ts with a GET function that awaits params, looks the delivery up by id, returns it as JSON, and returns a 404 when no delivery matches
+Visit /api/deliveries and /api/deliveries/1 in the browser and confirm you get JSON back, then visit /api/deliveries/999 and confirm you get a 404
+Back the App with SQLite
+Replace the in-memory array with a real database so requests survive a restart.
+
+Install better-sqlite3 and its types:
+npm install better-sqlite3
+npm install -D @types/better-sqlite3
+
+Add DATABASE_PATH=data/kikis.sqlite to .env, and add data/ to .gitignore
+Create lib/db.ts that reads DATABASE_PATH, creates the parent folder if needed, opens the database with better-sqlite3, enables WAL mode, and exports the client
+Add instrumentation.ts at the project root that creates the deliveries table if it does not exist yet. Load lib/db.ts with await import() inside a process.env.NEXT_RUNTIME === "nodejs" check, not with an import at the top of the file
+Seed the table once with the starter data (run the inserts manually, or insert them in register only when the table is empty):
+CREATE TABLE IF NOT EXISTS deliveries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  pickup TEXT NOT NULL,
+  destination TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active'
+);
+
+INSERT INTO deliveries (pickup, destination, status) VALUES
+  ('Bakery', 'Clock Tower', 'active'),
+  ('Harbour', 'Hillside Cafe', 'accepted'),
+  ('Bookshop', 'Lighthouse', 'denied'),
+  ('Market Square', 'Train Station', 'fulfilled');
+
+Rewrite getAllDeliveries, getDeliveryById, and createDelivery in the deliveriesService as async functions that query SQLite with prepared statements (? placeholders) instead of the array. Map integer id values to strings so the existing routes keep working
+Add await wherever the app calls these functions. The pages built on the mock call them without it, so the welcome page, the list, and the detail page need an await (and an async page component) now
+Confirm the list, the detail pages, the filter, and the form all still work, then restart the dev server and confirm a delivery you created is still there
+Bonus: Code Snippet Library
+Continue your Code Snippet Library: the Next.js project with the snippetsService, a /snippets list, and a /snippets/[id] detail page. Add interactivity, a way to create snippets, an endpoint, and a database, the same steps as in the code along.
+
+Filter Snippets by Language
+Create a client component with "use client" that takes the snippets as a prop and holds the selected language in state
+Render a <select> listing each language that appears in the data, plus an “All” option, and show only the snippets matching the selection
+Pass the snippets into it from the /snippets page, which stays a server component
+Add a “New Snippet” Form
+Add a createSnippet function to the snippetsService that accepts a title, language, description, and code, assigns an id, adds the snippet, and returns it
+Create a /snippets/new route with a form whose action is a server function
+Read the four fields from FormData, call createSnippet, and call revalidatePath("/snippets")
+Move the server function into an app/actions.ts file once it works inline
+Add a Snippets API Route
+Create app/api/snippets/route.ts with a GET that returns every snippet as JSON
+Create app/api/snippets/[id]/route.ts with a GET that returns one snippet by id, or a 404 when it is missing
+Add a POST to app/api/snippets/route.ts that reads a snippet from the request body, creates it, and returns it with status 201
+Back the Library with SQLite
+Create a snippets table:
+CREATE TABLE IF NOT EXISTS snippets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  language TEXT NOT NULL,
+  description TEXT NOT NULL,
+  code TEXT NOT NULL
+);
+
+Add DATABASE_PATH=data/snippets.sqlite to .env and create the db client in lib/db.ts with better-sqlite3
+Rewrite the snippetsService functions as async functions that query SQLite with prepared statements, and add await where the pages call them
+Confirm the list, detail pages, filter, form, and API routes all work against the database, and that snippets persist across a restart
