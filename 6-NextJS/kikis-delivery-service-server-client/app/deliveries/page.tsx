@@ -2,8 +2,8 @@ import { getAllDeliveries } from "@/lib/services/deliveriesService"
 import DeliveryFilter from "./DeliveryFilter"
 
 
-export default function DeliveriesPage() {
-    const deliveries = getAllDeliveries()
+export default async function DeliveriesPage() {
+    const deliveries = await getAllDeliveries()
 
     return (
         <main>

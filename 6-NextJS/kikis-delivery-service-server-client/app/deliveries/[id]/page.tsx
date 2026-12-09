@@ -6,7 +6,7 @@ type DeliveryPageProps = {
 }
 export default async function DeliveryPage({ params }: DeliveryPageProps) {
     const { id } = await params
-    const delivery = getDeliveryById(id)
+    const delivery = await getDeliveryById(id)
 
     if (!delivery) notFound()
 

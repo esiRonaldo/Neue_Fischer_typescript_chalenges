@@ -2,8 +2,8 @@ import { getAllDeliveries } from "@/lib/services/deliveriesService";
 import Link from "next/link";
 import Image from "next/image";
 
-export default function Home() {
-  const [featured] = getAllDeliveries();
+export default async function Home() {
+  const [featured] = await getAllDeliveries();
 
   return (
     <main>

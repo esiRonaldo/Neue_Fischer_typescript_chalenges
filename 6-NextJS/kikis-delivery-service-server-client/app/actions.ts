@@ -11,6 +11,6 @@ export async function addDelivery(formData: FormData) {
         throw new Error('Pickup and destination are required')
     }
 
-    createDelivery({ pickup, destination })
+    await createDelivery({ pickup, destination })
     revalidatePath("/deliveries")
 }
