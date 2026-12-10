@@ -19,25 +19,20 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable, cherryBomb.variable)}>
-      <head>
-        <style>{`
-          header h1 {
-            font-family: var(--font-cherry-bomb);
-          }
-        `}</style>
-      </head>
+    <html lang="en" className={cn(geist.variable, cherryBomb.variable)} suppressHydrationWarning>
       <body><ThemeProvider
         attribute="class"
         defaultTheme="system"
         enableSystem
         disableTransitionOnChange
       >
-        <header className="flex items-center justify-between bg-brand p-4 text-red-500">
-          <h1 className="text-3xl">Kiki’s Delivery Service</h1>
+        <header className="flex items-center justify-between bg-brand p-4 text-white">
+          <h1 className="font-display text-3xl">Kiki’s Delivery Service</h1>
           <ThemeToggle />
         </header>
+        <div className="mx-auto max-w-3xl p-6">
         {children}
+        </div>
       </ThemeProvider>
       </body>
     </html>

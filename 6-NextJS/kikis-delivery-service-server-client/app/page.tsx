@@ -1,12 +1,13 @@
 import { getAllDeliveries } from "@/lib/services/deliveriesService";
 import Link from "next/link";
 import Image from "next/image";
+import { buttonVariants } from "@/components/ui/button";
 
 export default async function Home() {
   const [featured] = await getAllDeliveries();
 
   return (
-    <main>
+    <main className="space-y-6">
       <h2>Welcome!</h2>
       <p>Post a delivery request and Kiki takes care of the rest.</p>
 
@@ -26,7 +27,9 @@ export default async function Home() {
         </section>
       )}
 
-      <Link href="/deliveries">See all deliveries</Link>
+      <Link href="/deliveries" className={buttonVariants({ variant: "brand" })}>
+        See all deliveries
+      </Link>
     </main>
   );
 }

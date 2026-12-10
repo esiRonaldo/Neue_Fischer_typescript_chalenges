@@ -10,6 +10,7 @@
 }
 
 @theme inline {
+  --font-display: var(--font-cherry-bomb);
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -130,5 +131,11 @@
   }
   html {
     @apply font-sans;
+  }
+  h2 {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+  h3 {
+    @apply text-lg font-semibold;
   }
 }

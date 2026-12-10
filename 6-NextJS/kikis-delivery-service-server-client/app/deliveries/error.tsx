@@ -1,5 +1,7 @@
 "use client"
 
+import { Button } from "@/components/ui/button"
+
 export default function DeliveryError({
     error,
     retry,
@@ -15,7 +17,9 @@ export default function DeliveryError({
             <h2>Something went wrong</h2>
             <p>We could not load this delivery. Please try again.</p>
             <p>{message}</p>
-            <button onClick={() => retry()}>Try again</button>
+            <Button variant="brand" onClick={() => retry()}>
+                Try again
+            </Button>
         </main>
     )
 }
