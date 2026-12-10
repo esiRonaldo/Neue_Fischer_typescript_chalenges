@@ -21,7 +21,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={cn(inter.variable, jetBrainsMono.variable)}>
-      <body>{children}</body>
+      <body>
+        <div className="mx-auto max-w-3xl p-6">{children}</div>
+      </body>
     </html>
   );
 }

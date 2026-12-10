@@ -1,13 +1,25 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import { SnippetCard } from "@/components/snippet-card"
 import type { Snippet } from "@/lib/services/snippetsService"
+
+import { Label } from "@/components/ui/label"
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
 
 export default function SnippetFilter({ snippets }: { snippets: Snippet[] }) {
     const [language, setLanguage] = useState("all")
-
     const languages = [...new Set(snippets.map((snippet) => snippet.language))]
+    const items = [
+        { label: "All", value: "all" },
+        ...languages.map((lang) => ({ label: lang, value: lang })),
+    ]
 
     const visible =
         language === "all"
@@ -15,29 +27,30 @@ export default function SnippetFilter({ snippets }: { snippets: Snippet[] }) {
             : snippets.filter((snippet) => snippet.language === language)
 
     return (
-        <div>
-            <label>
-                Language{" "}
-                <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-                    <option value="all">All</option>
-                    {languages.map((lang) => (
-                        <option key={lang} value={lang}>
-                            {lang}
-                        </option>
-                    ))}
-                </select>
-            </label>
-            <ul>
+        <div className="space-y-6">
+            <div className="grid gap-2">
+                <Label htmlFor="language">Language</Label>
+                <Select
+                    items={items}
+                    value={language}
+                    onValueChange={(value) => setLanguage(value ?? "all")}
+                >
+                    <SelectTrigger id="language" className="w-48">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {items.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <ul className="space-y-4">
                 {visible.map((snippet) => (
                     <li key={snippet.id}>
-                        <h2>
-                            <Link href={`/snippets/${snippet.id}`}>{snippet.title}</Link>
-                        </h2>
-                        <p>{snippet.language}</p>
-                        <p>{snippet.description}</p>
-                        <pre>
-                            <code>{snippet.code}</code>
-                        </pre>
+                        <SnippetCard snippet={snippet} />
                     </li>
                 ))}
             </ul>
