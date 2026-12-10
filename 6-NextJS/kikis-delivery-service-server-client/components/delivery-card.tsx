@@ -17,7 +17,7 @@ export function DeliveryCard({ delivery }: { delivery: DeliveryRequest }) {
                 <CardTitle>
                     <Link
                         href={`/deliveries/${delivery.id}`}
-                        className="flex items-center gap-2 outline-none transition-colors after:absolute after:inset-0 group-hover/card:text-brand dark:group-hover/card:text-brand-muted"
+                        className="flex items-center gap-2 capitalize outline-none transition-colors after:absolute after:inset-0 group-hover/card:text-brand dark:group-hover/card:text-brand-muted"
                     >
                         {delivery.pickup}
                         <ArrowRight className="size-4 text-muted-foreground" />

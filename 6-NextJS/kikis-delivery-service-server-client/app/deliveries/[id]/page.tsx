@@ -51,7 +51,7 @@ export default async function DeliveryPage({ params }: DeliveryPageProps) {
                                 </span>
                                 <div>
                                     <p className="text-xs text-muted-foreground">{label}</p>
-                                    <p className="font-medium">{place}</p>
+                                    <p className="font-medium capitalize">{place}</p>
                                 </div>
                             </li>
                         ))}
