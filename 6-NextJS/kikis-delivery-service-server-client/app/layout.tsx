@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { Cherry_Bomb_One } from "next/font/google";
+import { Cherry_Bomb_One, Geist } from "next/font/google";
+import "./globals.css";
+import { cn } from "@/lib/utils";
+import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeToggle } from "@/components/theme-toggle";
+
+const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 
 const cherryBomb = Cherry_Bomb_One({
   weight: '400',
@@ -13,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={cherryBomb.variable}>
+    <html lang="en" className={cn("font-sans", geist.variable, cherryBomb.variable)}>
       <head>
         <style>{`
           header h1 {
@@ -21,11 +27,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }
         `}</style>
       </head>
-      <body>
-        <header>
-          <h1>Kiki’s Delivery Service</h1>
+      <body><ThemeProvider
+        attribute="class"
+        defaultTheme="system"
+        enableSystem
+        disableTransitionOnChange
+      >
+        <header className="flex items-center justify-between bg-brand p-4 text-red-500">
+          <h1 className="text-3xl">Kiki’s Delivery Service</h1>
+          <ThemeToggle />
         </header>
         {children}
+      </ThemeProvider>
       </body>
     </html>
   );

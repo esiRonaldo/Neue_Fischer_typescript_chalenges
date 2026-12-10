@@ -248,3 +248,61 @@ CREATE TABLE IF NOT EXISTS snippets (
 Add DATABASE_PATH=data/snippets.sqlite to .env and create the db client in lib/db.ts with better-sqlite3
 Rewrite the snippetsService functions as async functions that query SQLite with prepared statements, and add await where the pages call them
 Confirm the list, detail pages, filter, form, and API routes all work against the database, and that snippets persist across a restart
+
+# Next.js Tailwind and shadcn - Challenges
+Translate this file ↗
+Code Along
+These challenges continue the Kiki’s Delivery Service app: a Next.js 16 App Router project with TypeScript, the deliveriesService backed by SQLite, /deliveries, /deliveries/[id], /deliveries/new, the DeliveryFilter client component, and app/actions.ts.
+
+Add Tailwind to the Project
+The app has no Tailwind set up yet. Add it so utility classes work everywhere.
+
+Install tailwindcss, @tailwindcss/postcss, and postcss
+Create postcss.config.mjs in the root and register the @tailwindcss/postcss plugin as an object entry
+Replace the contents of app/globals.css with a single @import "tailwindcss"; line
+Add className="text-3xl text-red-500" to a heading and confirm it changes in the browser
+Define a Brand Token
+Register a custom color before bringing in shadcn, so you know the @theme mechanism on its own.
+
+Add an @theme block under the Tailwind import with --color-brand and --color-brand-muted
+Use bg-brand somewhere in the app and confirm the color appears
+Set Up shadcn/ui
+Bring in shadcn so you can use their components.
+
+Run npx shadcn@latest init from the project root and answer its prompts (Base UI is the default; keep it)
+Look at what changed: the new components.json, the CSS variables and @theme inline bridge added to globals.css, and lib/utils.ts re-exporting cn
+Re-add your brand tokens if init overwrote them
+Confirm the app still runs and looks the same, since nothing has been added to a page yet
+Replace Bare Elements with shadcn Components
+Swap the plain HTML elements for shadcn components, styling the app properly.
+
+Add the components you need: npx shadcn@latest add button card select input label
+Render each delivery inside a Card, using CardHeader, CardTitle, and CardContent
+Style the link to /deliveries/new with buttonVariants() on a Next.js <Link> (do not wrap Link in Button). If the deliveries page has no such link yet, add one
+In the DeliveryFilter client component, replace the native <select> with shadcn’s Select, passing an items array plus value and onValueChange wired to the existing state (fall back to "all" when onValueChange passes null)
+In the new-delivery form, replace the inputs with Input and Label, keeping the name attributes the server function in app/actions.ts reads
+Confirm the filter still filters and the form still creates a delivery
+Add a Custom Button Variant
+Use the fact that you own the component code to add a brand variant.
+
+Open components/ui/button.tsx and find the list of variants inside buttonVariants
+Add a brand variant that uses your bg-brand and hover:bg-brand-muted tokens
+Use <Button variant="brand"> somewhere in the app and confirm it renders with your color
+Add Dark Mode
+Finish by letting the app switch between light and dark. shadcn already wrote the dark color values during init, so this is about adding a way to turn them on.
+
+Install next-themes
+Create a client ThemeProvider component that wraps next-themes’s provider, as in the shadcn dark mode guide
+Wrap the app in ThemeProvider in app/layout.tsx, with attribute="class", and add suppressHydrationWarning on the <html> tag
+Add a client button somewhere in the layout that toggles between light and dark using the useTheme hook
+Confirm every shadcn component and the cards switch when you toggle, without any extra styling work. Your brand color stays the same, because --color-brand has a single value in @theme
+Bonus: Code Snippet Library
+This continues the Code Snippet Library: a Next.js project with the snippetsService backed by SQLite, a /snippets list, a /snippets/[id] detail page, a /snippets/new form, and a client component that filters by language.
+
+Set up Tailwind exactly as in the Kiki’s challenge: install the packages, add postcss.config.mjs, and replace globals.css with the Tailwind import
+Run npx shadcn@latest init, then add button card select input label
+Render each snippet in a Card
+Style the link to /snippets/new with buttonVariants() on a <Link>, and add the link if the list page has none yet
+Replace the native language <select> in the filter client component with shadcn’s Select, using items, value, and onValueChange (with a fallback for null)
+Replace the form fields with Input and Label, keeping the name attributes intact
+Browse the component catalogue and see what else you can add to style your app
